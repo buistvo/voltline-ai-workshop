@@ -62,7 +62,7 @@ follow them is the prompt-engineering part of the exercise.
 
 ## How you're graded
 
-`make test-live ex=01` runs your function on:
+`uv run python -m voltline test-live 01` runs your function on:
 
 | test | what it checks |
 |---|---|
@@ -71,11 +71,11 @@ follow them is the prompt-engineering part of the exercise.
 | `test_field_accuracy[...]` | per-field accuracy: intent ≥ 95%, urgency ≥ 90%, sentiment ≥ 70%, language ≥ 95%, order_ids ≥ 90%, refund ≥ 95%, requires_human ≥ 93% |
 | `test_robust_to_adversarial_input` | prompt injections, users asking for other formats, pasted JSON, huge log dumps, emoji... **100%** valid output |
 | `test_consistent_across_runs` | the same ticket three times must give the same answer |
-| `test_only_haiku_is_used` | every model call that reports its usage must use Haiku |
+| `test_only_get_model_is_used` | every model call must use the model from `get_model()` |
 
 ### Passing is the minimum: push your score
 
-`make test-live ex=01` ends with **your score**, even when every test passes:
+`uv run python -m voltline test-live 01` ends with **your score**, even when every test passes:
 
 - **Tickets fully correct** is the main score: every scored field of the ticket must be right
   (all fields except `summary`).
@@ -90,9 +90,10 @@ are tied, and the cheapest is listed first.
 
 ### What does a live run cost?
 
-`make test ex=01` is free. Each full `make test-live ex=01` run sends **64 tickets** to your solution
-(42 labelled + 10 tricky + 6 repeated twice) and ends with the tokens and estimated cost. We measured
-these with **Haiku** and one model call per ticket:
+`uv run python -m voltline test 01` is free. Each full `uv run python -m voltline test-live 01` run
+sends **64 tickets** to your solution (42 labelled + 10 tricky + 6 repeated twice) and ends with the
+tokens and estimated cost. We measured these with **Haiku**, the model used for grading, and one model
+call per ticket:
 
 | Solution | Input tokens | Output tokens | Total | Cost per run |
 |---|---|---|---|---|
@@ -109,8 +110,10 @@ So 50 runs with a detailed prompt cost about **$1.15**. These are examples, not 
 - **More calls cost more:** calling the model 3 times per ticket roughly triples the cost. Retries
   and longer answers (including the model's thinking) add to it too.
 
-The estimate uses list prices and only counts calls that receive `config`. Your actual usage is in
-the [Anthropic Console](https://console.anthropic.com), where you can also set a spending limit.
+The estimate uses Haiku's list prices and only counts calls that receive `config`. It's only shown
+when you develop on Haiku; on another provider, the token counts still help you compare versions. Your
+actual usage and spending limit are in your provider's console, for example the
+[Anthropic Console](https://console.anthropic.com).
 
 The labelled cases are in `tests/cases.json`. Your instructor also has a **hidden** set with
 the same rules, so write rules into your prompt, not answers to specific test cases.

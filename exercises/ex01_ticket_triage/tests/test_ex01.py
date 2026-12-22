@@ -1,7 +1,7 @@
 """Exercise 01 tests.
 
-make test ex=01          # contract tests only (free, no API key needed)
-make test-live ex=01     # everything, including the live accuracy/robustness tests
+uv run python -m voltline test 01          # contract tests only (free, no API key needed)
+uv run python -m voltline test-live 01     # everything, including the live accuracy/robustness tests
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pytest
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from pydantic import BaseModel, ValidationError
 
-from voltline.models import other_models, usage_cost
+from voltline.models import HAIKU, model_id, other_models, usage_cost
 from voltline.testing import load_exercise
 
 triage = load_exercise("ex01_ticket_triage." + os.getenv("VOLTLINE_EX01_MODULE", "triage"))
@@ -143,7 +143,7 @@ def show_run_usage(scorecard):
     tokens_out = sum(u.get("output_tokens", 0) for u in used)
     missing = sum(not usage for usage in RUN_USAGE)
     costs = [usage_cost(usage) for usage in RUN_USAGE]
-    cost = "not shown: a model other than Haiku was used" if None in costs else f"${sum(costs):.3f}"
+    cost = _cost_unknown() if None in costs else f"${sum(costs):.3f}"
     lines = [
         "",
         f"This test run            {len(RUN_USAGE)} tickets processed (including repeats)",
@@ -155,6 +155,12 @@ def show_run_usage(scorecard):
             f"Incomplete: {missing} tickets reported no tokens (failed, or `config` wasn't passed to the model)"
         )
     scorecard(SCORE_TITLE, lines)
+
+
+def _cost_unknown() -> str:
+    if model_id() != HAIKU:
+        return f"not shown for {model_id()}: your graded cost is measured on Claude Haiku"
+    return "not shown: a model other than the one from get_model() was used"
 
 
 def _run_all(cases: list[dict], config, usage: dict | None = None) -> dict[str, object]:
@@ -198,8 +204,8 @@ def _score_lines(results: dict[str, object], usage: dict) -> list[str]:
 
     # Only trust the cost if every valid ticket reported its usage (i.e. `config` was passed through).
     valid_ids = [c["id"] for c in LABELLED if isinstance(results[c["id"]], TicketTriage)]
-    if any(other_models(u) for u in usage.values()):
-        cost = "not shown: a model other than Haiku was used"
+    if model_id() != HAIKU or any(other_models(u) for u in usage.values()):
+        cost = _cost_unknown()
     elif valid_ids and all(usage[cid] for cid in valid_ids):
         cost = f"${1000 * sum(usage_cost(u) or 0 for u in usage.values()) / total:.2f}"
     else:
@@ -306,7 +312,12 @@ def test_consistent_across_runs(labelled_results):
 
 
 @pytest.mark.live
-def test_only_haiku_is_used(labelled_results):
+def test_only_get_model_is_used(labelled_results):
     """Keep this test last, so it checks every call made by the tests above."""
     others = sorted(set().union(*(other_models(usage) for usage in RUN_USAGE)))
-    assert not others, f"Only Haiku is allowed, but your solution used: {', '.join(others)}. Use get_model()."
+    if others and model_id() != HAIKU:
+        # Providers report model names in different ways, so this is only certain for Haiku.
+        pytest.skip(f"Reported models {', '.join(others)}: checked on Haiku when your solution is graded")
+    assert (
+        not others
+    ), f"Your solution used {', '.join(others)}, not the model from get_model(). Create every model with get_model()."

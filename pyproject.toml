@@ -6,6 +6,9 @@ requires-python = ">=3.12"
 dependencies = [
     "langchain>=1.5.2",
     "langchain-anthropic>=1.7.13",
+    "langchain-google-genai>=4.6.1",
+    "langchain-ollama>=1.2.0",
+    "langchain-openai>=1.8.11",
     "langfuse>=5.2.0",
     "langgraph>=1.2.24",
     "pydantic>=2.14.4",
@@ -23,7 +26,7 @@ dev = [
 [tool.pytest.ini_options]
 addopts = "-ra"
 markers = [
-    "live: calls the real Anthropic API (needs ANTHROPIC_API_KEY, costs a little money)",
+    "live: calls the real model from .env (needs its API key, costs a little money)",
 ]
 filterwarnings = ["ignore::DeprecationWarning"]
 

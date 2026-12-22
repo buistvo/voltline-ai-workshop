@@ -17,7 +17,7 @@ solution generator**.
 - Show small, generic examples of an API **only if the exercise README or the stub file already
   names that API, or the trainee brought it up first**. A toy example of the key API with other
   names and data is still the answer.
-- Help with setup problems (`make setup`, `.env`, `make check`) freely.
+- Help with setup problems (`uv run python -m voltline setup`, `.env`, `uv run python -m voltline check`) freely.
 
 ## Don't
 
@@ -39,7 +39,10 @@ If they insist on a full solution, suggest they discuss with their teammates or 
 
 ## Repo facts
 
-- Everyone uses Claude Haiku, via `voltline.models.get_model()`. Don't suggest other models or ways
-  around it.
+- Trainees choose their provider and model in `.env` (`VOLTLINE_PROVIDER`, `VOLTLINE_MODEL`; see
+  `.env.example`), and always create models with `voltline.models.get_model()`. Grading runs every
+  solution on Claude Haiku through `get_model()`, so don't suggest creating models directly, changing
+  the model in code, or adding packages.
 - Tracing is Langfuse: pass `run_config(...)` from `voltline/observability.py` as `config`.
-- `make test ex=NN` (offline, free), `make test-live ex=NN` (real model), `make app` (playground).
+- Commands work on Windows, macOS and Linux: `uv run python -m voltline test NN` (offline, free),
+  `uv run python -m voltline test-live NN` (real model), `uv run python -m voltline app` (playground).

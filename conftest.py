@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from voltline.config import DATA_DIR, get_settings
+from voltline.config import DATA_DIR
 from voltline.observability import flush, run_config
 
 SOURCE_DB = DATA_DIR / "voltline.db"
@@ -24,9 +24,11 @@ def pytest_configure(config):
 
 
 def pytest_collection_modifyitems(config, items):
-    if get_settings().has_anthropic:
+    from voltline.models import missing_key
+
+    if not (key := missing_key()):
         return
-    skip = pytest.mark.skip(reason="live test: set ANTHROPIC_API_KEY in .env to run it")
+    skip = pytest.mark.skip(reason=f"live test: set {key} in .env to run it")
     for item in items:
         if "live" in item.keywords:
             item.add_marker(skip)

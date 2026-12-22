@@ -12,11 +12,11 @@ triages tickets, looks up orders, opens tickets, issues refunds and does it **sa
 
 | | What | Notes |
 |---|---|---|
-| 💻 | **macOS, Linux, or Windows with WSL (Ubuntu)** | **On Windows, run every command in the Ubuntu terminal, not PowerShell.** Keep the project in your Ubuntu home folder (`~`), not under `/mnt/c`. |
-| 🧰 | **git**, **make** and **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | On Windows, install them **inside Ubuntu**. |
+| 💻 | **Windows, macOS or Linux** | On Windows, run the commands in **PowerShell**. |
+| 🧰 | **git** and **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | Installed in step 1. |
 | 🐍 | **Python 3.12 or newer** | If you don't have it, uv normally downloads it for you in step 3. |
 | 🐙 | **A [GitHub](https://github.com/signup) account** | For your own copy of the project and your submissions. |
-| 🔑 | **An [Anthropic API key](https://console.anthropic.com/settings/keys) with credit** | API use is billed separately from a Claude subscription. Set a spending limit. One full live test run of exercise 01 usually costs about $0.01-$0.03. |
+| 🔑 | **An API key for a model provider** | Anthropic, Google Gemini, OpenAI or any OpenAI-compatible service, or a free local model with [Ollama](https://ollama.com). See [Choose your model](#choose-your-model). With Claude Haiku, one full live test run of exercise 01 usually costs about $0.01-$0.03. Set a spending limit. |
 | 🔍 | **A [Langfuse](https://cloud.langfuse.com) account and project** | To see what your AI is doing. You can use Langfuse Cloud or [run it yourself with Docker](https://langfuse.com/self-hosting/deployment/docker-compose). |
 
 ### Step 1: install the tools
@@ -24,20 +24,24 @@ triages tickets, looks up orders, opens tickets, issues refunds and does it **sa
 Using a company computer? Check that you're allowed to use these tools, accounts and API keys on it,
 and follow your company's installation instructions instead.
 
-**Windows:** open PowerShell as an administrator, run `wsl --install -d Ubuntu`, and restart if asked.
-Then open **Ubuntu** and follow the Ubuntu instructions.
+**Windows (PowerShell):**
 
-**Ubuntu (including WSL):**
-
-```bash
-sudo apt update && sudo apt install -y git make curl
-curl -LsSf https://astral.sh/uv/install.sh | sh
+```powershell
+winget install --id Git.Git -e
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
 **macOS:**
 
 ```bash
-xcode-select --install                             # git and make (skip this if you have them)
+xcode-select --install                             # git (skip this if you have it)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Linux (Ubuntu):**
+
+```bash
+sudo apt update && sudo apt install -y git curl
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
@@ -45,9 +49,10 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ```bash
 git --version
-make --version
 uv --version
 ```
+
+You can also use WSL on Windows if you prefer it, but you don't need it.
 
 If this is your first time using Git here, tell it who you are. **Your name and email are saved in every
 commit**, and everyone can see them if your repo is public. To keep your email private, use the no-reply
@@ -140,9 +145,13 @@ whose name starts with `voltline-`.
 Stay in your project folder and run:
 
 ```bash
-make setup               # installs the packages and creates the database
-cp .env.example .env     # creates your private settings file
+uv run python -m voltline setup    # installs the packages and creates the database
+cp .env.example .env               # creates your private settings file (Windows: copy .env.example .env)
 ```
+
+Every command in this README starts with `uv run python -m voltline` and works the same on Windows, macOS
+and Linux. On macOS and Linux you can use the `make` shortcuts instead if you have make, for example
+`make test ex=01`.
 
 ### Step 4: add your keys
 
@@ -150,23 +159,40 @@ Open `.env` in your editor and fill in these values. Don't put quotes or spaces 
 
 | Setting | Where to find it |
 |---|---|
-| `ANTHROPIC_API_KEY` | [Anthropic Console](https://console.anthropic.com/settings/keys) |
+| Your model provider | See [Choose your model](#choose-your-model) below. With Anthropic, you only add `ANTHROPIC_API_KEY` from the [Anthropic Console](https://console.anthropic.com/settings/keys). |
 | `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` | In your Langfuse project: **Settings → API Keys** |
 | `LANGFUSE_BASE_URL` | Keep `https://cloud.langfuse.com` for the EU. For the US, use `https://us.cloud.langfuse.com`. If you run Langfuse yourself, use its address. |
 
 `.env` starts with a dot, so your file manager may hide it. In VS Code, run `code .env` from this
-folder (on Windows, install the WSL extension first). **Never commit or share `.env`.** Only you and the
+folder. **Never commit or share `.env`.** Only you and the
 people you invite to your Langfuse project can see your traces there.
+
+<a id="choose-your-model"></a>
+#### Choose your model
+
+Use whichever provider you have access to. Set these in `.env`:
+
+| Provider | Settings in `.env` |
+|---|---|
+| **Anthropic** (the default) | `ANTHROPIC_API_KEY`. Leave `VOLTLINE_PROVIDER` and `VOLTLINE_MODEL` empty to use Claude Haiku. |
+| **Google Gemini** | `VOLTLINE_PROVIDER=google`, `VOLTLINE_MODEL` (a Gemini model name) and `GOOGLE_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) |
+| **OpenAI**, or an OpenAI-compatible service such as OpenRouter or Groq | `VOLTLINE_PROVIDER=openai`, `VOLTLINE_MODEL` and `OPENAI_API_KEY`. For a service other than OpenAI, also set `OPENAI_BASE_URL` to its API address. |
+| **A local open-source model** with [Ollama](https://ollama.com) | `VOLTLINE_PROVIDER=ollama` and `VOLTLINE_MODEL`, for example a model you've downloaded with `ollama pull`. Free, but small models running on a laptop are slow and often struggle with tool calling from exercise 02. |
+
+**Your submissions are always graded on Claude Haiku**, so everyone is compared on the same model and
+you don't need an Anthropic key for grading. A prompt you tuned on another model can behave a little
+differently on Haiku: that's normal, and it's worth thinking about why. Costs are only shown for
+Haiku.
 
 ### Step 5: check that everything works
 
 ```bash
-make check               # makes one tiny, paid call to Haiku and checks Langfuse
-make test ex=01          # free, no API calls
+uv run python -m voltline check      # makes one tiny, paid call to your model and checks Langfuse
+uv run python -m voltline test 01    # free, no API calls
 ```
 
-`make check` should end with **`All good!`** and show a ✔ next to Langfuse. `make test ex=01` should end
-with **`6 passed`**, even though you haven't written anything yet.
+`check` should end with **`All good!`** and show a ✔ next to Langfuse. `test 01` should end with
+**`6 passed`**, even though you haven't written anything yet.
 
 🎉 **You're ready!** Start with **[exercise 00](exercises/ex00_setup/README.md)**, then continue with
 **[exercise 01](exercises/ex01_ticket_triage/README.md)**.
@@ -182,9 +208,9 @@ your operating system, the command you ran and the error, but **remove any API k
 | **During the week** | Work on the exercise and help each other in the group chat. |
 | **Sunday, 23:59 (Cyprus time)** | **Deadline:** [submit your best solution](#how-to-submit). |
 
-**The first week is different.** Exercises 00 and 01 are released at the kick-off on **Friday
-11 December**, and they're due on **Sunday 20 December**. There's no meeting on Monday 14 December, so
-the first review is on **Monday 21 December**.
+**The first round is different.** Exercises 00 and 01 were released on **Tuesday 22 December**.
+Because of Christmas you have two weeks: they're due on **Sunday 3 January at 23:59**, and the first
+review is on **Monday 4 January**.
 
 The exercises are being developed as the programme runs, so **the plan may change slightly**. The
 group chat will have the exact dates, including any changes for the holidays. Please use it to help
@@ -199,8 +225,8 @@ project. Each one comes with tests. **Passing them is the minimum: aim for the b
 |---|---|---|
 | 00 | [Setup](exercises/ex00_setup/README.md) | env & secrets, model factory, your first Langfuse trace |
 | 01 | [Ticket triage](exercises/ex01_ticket_triage/README.md) | prompt engineering, consistent and valid output, evaluating against a labelled set |
-| 02 | Tool-calling agent *(coming Mon 21 Dec)* | LangChain tools, tool descriptions, LangGraph agent loop, memory |
-| 03 | Tool hooks & approvals *(coming Mon 4 Jan)* | before/after tool hooks, PII redaction, human-in-the-loop with `interrupt` |
+| 02 | Tool-calling agent *(coming Mon 4 Jan)* | LangChain tools, tool descriptions, LangGraph agent loop, memory |
+| 03 | Tool hooks & approvals *(coming Mon 11 Jan)* | before/after tool hooks, PII redaction, human-in-the-loop with `interrupt` |
 | 04+ | coming next | guardrails and agent architecture (node, tool, hook or prompt?), context management, RAG |
 
 ## Working on an exercise
@@ -208,11 +234,11 @@ project. Each one comes with tests. **Passing them is the minimum: aim for the b
 Run these commands from your project folder, replacing `01` with the exercise number:
 
 ```bash
-make test ex=01          # free offline tests: no API calls, run them as often as you like
-make test-live ex=01     # all tests, including live ones against the real model (costs a few cents);
-                         # ex01 also shows your score, tokens and cost (its README explains the cost)
-make format              # auto-format your code with black
-make app                 # chat with your agent in the playground (from exercise 02)
+uv run python -m voltline test 01        # free offline tests: no API calls, run them as often as you like
+uv run python -m voltline test-live 01   # all tests, including live ones against the real model (costs a
+                                         # few cents); ex01 also shows your score, tokens and cost
+uv run python -m voltline format         # auto-format your code with black
+uv run python -m voltline app            # chat with your agent in the playground (from exercise 02)
 ```
 
 - **Offline tests** check your code's logic with a scripted fake model and the database.
@@ -226,8 +252,10 @@ make app                 # chat with your agent in the playground (from exercise
 ## Rules
 
 - Tracing and debugging are done with **[Langfuse](https://langfuse.com)**. Pass `run_config(...)` from `voltline/observability.py` to every invoke call.
-- **Everyone uses Claude Haiku.** Always create models with `voltline.models.get_model()`. This keeps
-  costs low and results comparable: you improve your score through better engineering, not a bigger model.
+- **Always create models with `voltline.models.get_model()`**, and choose the model only in `.env`.
+  Grading switches every solution to Claude Haiku through `get_model()`, so results are comparable: you
+  improve your score through better engineering, not a bigger model. Don't add packages either:
+  grading uses the workshop's packages.
 - Only edit the files the exercise tells you to. Don't edit the tests.
 - Keep function names and signatures as given; the tests import them.
 - Never commit your `.env`.
@@ -238,7 +266,7 @@ First commit your work (`git add exercises` and `git commit -m "my work"`). Then
 
 ```bash
 git pull --no-rebase --no-edit upstream main
-make setup               # installs any new packages and recreates the practice database
+uv run python -m voltline setup    # installs any new packages and recreates the practice database
 ```
 
 ## How to submit
@@ -317,7 +345,7 @@ check.
 ```
 voltline/            shared code you use (don't edit): config, model factory, Langfuse, DB, test utils
 exercises/exNN_*/    your work: README + files with TODOs + tests/
-data/voltline.db     the Voltline database (recreate any time with `make seed`)
+data/voltline.db     the Voltline database (recreate it with `uv run python -m voltline seed`)
 scripts/seed_db.py   the database schema and seed data: read it to know what's in the DB
 app/                 the Streamlit playground
 ```

@@ -1,6 +1,6 @@
 """Voltline playground: chat with your own agent.
 
-    make app
+    uv run python -m voltline app
 
 Pick the exercise whose `build_agent` you want to try. The chat keeps memory per session,
 shows every tool call, and handles refund-approval interrupts from exercise 03.
@@ -22,6 +22,7 @@ from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 from langgraph.types import Command  # noqa: E402
 
 from voltline.config import get_settings  # noqa: E402
+from voltline.models import missing_key  # noqa: E402
 from voltline.models import get_model  # noqa: E402
 from voltline.observability import run_config  # noqa: E402
 from voltline.testing import load_exercise  # noqa: E402
@@ -59,8 +60,8 @@ with st.sidebar:
         "- I'm C-1001, my laptop VL-10042 is broken, refund €1299"
     )
 
-if not get_settings().has_anthropic:
-    st.error("ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key.")
+if key := missing_key():
+    st.error(f"{key} is not set. Copy .env.example to .env and add your key.")
     st.stop()
 
 graph_key = agent_label
