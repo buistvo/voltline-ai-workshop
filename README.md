@@ -285,12 +285,27 @@ If Git says `nothing to commit`, your work is already saved: continue with `git 
 on GitHub** to make sure your latest code and the `ex01-final` tag are there.
 
 Your instructor grades exactly the tagged commit on **hidden** tests and sends you your results
-privately. Changed something before the deadline? Commit it, then move the tag:
+privately.
+
+### Re-submitting
+
+You can re-submit as often as you like before the deadline: only the commit the tag points to at the
+deadline is graded. If `git tag` says `tag 'ex01-final' already exists`, or you changed something
+after submitting, commit your work and **move** the tag:
 
 ```bash
-git tag -f ex01-final
+git add exercises
+git commit -m "ex01 solution v2"
+git tag -f ex01-final                   # moves the tag to your latest commit
 git push origin main
 git push --force origin ex01-final      # only replaces your tag, not your commits
+```
+
+To check it worked, these two commands should print the same commit hash:
+
+```bash
+git ls-remote --tags origin ex01-final
+git rev-parse HEAD
 ```
 
 ## Using AI assistants (Copilot, Claude Code, ...)
