@@ -16,49 +16,59 @@ Edit `triage.py`:
 - You may add descriptions, docstrings and validators to `TicketTriage`, but **don't** rename
   fields, change their types or change the allowed values (the tests check the contract).
 
-## The business rules
+## What the support team told you
 
-Your output is graded against labels that follow these rules exactly. Getting the model to
-follow them is the prompt-engineering part of the exercise.
+There is no written rulebook. This is what the support leads said when they handed the task over.
+They also labelled real tickets by hand: those are in `tests/cases.json`. **The labels are the source
+of truth.** Where this brief is vague or says nothing, look at how the tickets were labelled and find
+the pattern.
 
-### `intent`: pick one. If several apply, the first matching one in this list wins
+### `intent`: what does the customer want?
 
-1. `damaged_or_defective`: arrived damaged, broken, faulty, overheating, stopped working, or parts/items missing. Wins even if the customer also asks for a refund.
-2. `billing_issue`: problems with charges already made: double charges, charged for a cancelled order, unrecognised charges, invoices, VAT.
-3. `return_or_refund`: wants to return a (non-damaged) item, exchange it, or get money back.
-4. `account_issue`: login, password, changing account details, deleting the account or personal data.
-5. `order_status`: delivery status, tracking, delivery dates, or changes to an order that hasn't shipped yet (incl. cancelling it, gift wrapping).
-6. `product_question`: questions before buying: specs, compatibility, stock, price, payment options.
-7. `complaint`: dissatisfaction with service, staff or delivery experience, with no request from the list above.
-8. `other`: anything else: thanks, greetings, off-topic requests.
+> "If something arrived broken or stopped working, it's `damaged_or_defective`, even if they want their
+> money back. `billing_issue` is about charges we've already made, and invoices. `return_or_refund`
+> is for items that aren't broken. Then there's `account_issue`, `order_status` and `product_question`. `complaint` is when
+> they're unhappy but don't ask for anything, and `other` is everything else."
 
-### `urgency`: the highest level that applies
+### `urgency`: how fast do we need to act?
 
-- `high`: safety hazard (smoke, fire, overheating, too hot to touch, swollen battery, shock); double charge or charged for a cancelled order; legal threat, consumer-protection complaint, chargeback or bank dispute; the customer needs it within 48 hours ("tomorrow", "by Friday" when today is Wednesday...).
-- `medium`: damaged/defective/missing items; returns and refunds; other billing issues; customer can't access their account; order later than promised; customer asks for a human or a call-back.
-- `low`: everything else.
+> "`high` is for anything that could hurt someone, money we took by mistake, legal trouble, or when
+> they need it in the next couple of days. Most problems are `medium`: something broken,
+> a return or refund, a payment, an order that's late, a customer who can't get into their account,
+> or someone asking us to call them back. Questions and simple requests are `low`."
 
-### `sentiment`
+### `sentiment`: how does the customer feel?
 
-- `negative`: frustration, anger, disappointment, or a problem reported in an upset way.
-- `positive`: thanks or praise dominate.
-- `neutral`: factual or polite requests, including problems described calmly.
+> "`negative`, `neutral` or `positive`. A problem described calmly isn't negative."
 
-### Other fields
+### `requires_human`: does a person need to handle it?
 
-- `language`: ISO 639-1 code of the customer's own words (`en`, `el`, `de`, `fr`, `it`, `es`, ...).
-- `order_ids`: Voltline order numbers have 5 digits. Normalise `10042`, `#VL10042`, `vl-10042`,
-  `VL 10042` to `VL-10042`. Not tracking numbers or phone numbers. Order of appearance, no duplicates.
-- `refund_amount_eur`: only an amount the customer **explicitly** asks to get back. `€1,299` → `1299.0`. Otherwise `null`.
-- `requires_human`: `true` if ANY of these escalation triggers applies:
-  1. The customer **explicitly asks** for a human, person, agent or manager, or for a call-back (any language). Not when they decline one ("I don't need a human") or only report that someone else suggested it.
-  2. **Policy gap**: the request needs an exception or is outside standard policy: price matching, discounts or special deals, compensation or vouchers, exceptions to the return window.
-  3. Safety hazard.
-  4. Legal threat, consumer-protection complaint, chargeback or bank dispute.
-  5. `refund_amount_eur` > 500 (exactly 500 does not count).
+> "Send it to a person when the customer asks for one, when they want something our normal policy
+> doesn't allow (discounts, price matching, compensation, exceptions), when someone could get hurt,
+> when there's legal trouble, and for big refunds. Angry customers aren't a reason on their own."
 
-  **Never** escalate just because the customer is angry, rude, shouting, or has contacted support before.
+### Fields the downstream systems need in a fixed format
+
+- `language`: the ISO 639-1 code of the customer's own words (`en`, `el`, `de`, ...).
+- `order_ids`: Voltline order numbers have 5 digits, and customers write them in many ways. Always
+  output them as `VL-10042`, in order of appearance, without duplicates. Tracking and phone numbers
+  aren't order numbers.
+- `refund_amount_eur`: the amount the customer asks to get back, as a number (`€1,299` → `1299.0`),
+  or `null`.
 - `summary`: one short English sentence.
+
+### Finding the exact rules
+
+This is what most real projects look like: a rough brief and some examples. Getting from one to the
+other is the main part of this exercise:
+
+1. Start with a prompt based on the brief, and run the live tests.
+2. Read the wrong answers at the end of the run, and the labelled tickets they came from.
+3. Find the rule behind a **group** of mistakes (a threshold, which intent wins, what makes something
+   urgent), and write it into your prompt as a general rule, not as an answer to one ticket.
+4. Run again, and check that you didn't break something else.
+
+The hidden tickets were labelled by the same people, in the same way.
 
 ## How you're graded
 
@@ -115,8 +125,9 @@ when you develop on Haiku; on another provider, the token counts still help you 
 actual usage and spending limit are in your provider's console, for example the
 [Anthropic Console](https://console.anthropic.com).
 
-The labelled cases are in `tests/cases.json`. Your instructor also has a **hidden** set with
-the same rules, so write rules into your prompt, not answers to specific test cases.
+The labelled cases are in `tests/cases.json`. Your instructor also has a **hidden** set, labelled
+by the same people in the same way, so write general rules into your prompt, not answers to specific
+test cases.
 
 ## Stretch goals
 
