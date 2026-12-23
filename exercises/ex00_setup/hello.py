@@ -20,7 +20,9 @@ SYSTEM_PROMPT = "You are a helpful assistant for Voltline, an electronics retail
 
 def ask(question: str, config: RunnableConfig | None = None) -> str:
     """Send the question (with SYSTEM_PROMPT) to the model and return the answer as a plain string."""
-    raise NotImplementedError("Exercise 00: implement ask")
+    model = get_model()
+    response = model.invoke(input=[SYSTEM_PROMPT, question], config=config)
+    return response.content
 
 
 if __name__ == "__main__":
